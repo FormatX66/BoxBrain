@@ -204,7 +204,7 @@ jobs:
           variables = {'input': {
               'branch': {
                   'repositoryNameWithOwner': os.environ['GH_REPOSITORY'],
-                  'refName': 'main',
+                  'branchName': 'main',
               },
               'expectedHeadOid': head,
               'message': {'headline': 'Update Hopper live status [skip ci]'},
@@ -213,6 +213,21 @@ jobs:
                   'contents': base64.b64encode(snapshot).decode('ascii'),
               }]},
           }}
+
+          # Input guard: CreateCommitOnBranchInput and its Branch argument
+          # accept exactly the documented keys. A wrong key (e.g. refName
+          # instead of branchName) otherwise fails only at publish time, as
+          # a GraphQL validation error in the Actions log. (In-workflow
+          # substitute: no local publisher test exists in this repo.)
+          if set(variables['input']) != {
+              'branch', 'expectedHeadOid', 'message', 'fileChanges',
+          } or set(variables['input']['branch']) != {
+              'repositoryNameWithOwner', 'branchName',
+          }:
+              raise SystemExit(
+                  'Publisher input guard: constructed mutation input keys '
+                  'differ from the documented set; refusing to publish.'
+              )
 
           def request(url, payload=None):
               req = urllib.request.Request(
@@ -244,7 +259,21 @@ jobs:
           })
           if result.get('errors'):
               # GraphQL may return HTTP 200 for rule/authorization/head conflicts.
-              print(json.dumps(result['errors']))
+              # Classified diagnostics only: raw GraphQL errors can echo
+              # the mutation input - including the base64 snapshot - into
+              # the Actions log. Log error classes, never response bodies.
+              classes = sorted({
+                  str(err.get('type')
+                      or (err.get('extensions') or {}).get('code')
+                      or 'unclassified')
+                  for err in result['errors']
+                  if isinstance(err, dict)
+              })
+              print(
+                  'Publication rejected: '
+                  f"{len(result['errors'])} GraphQL error(s); "
+                  f"classes: {', '.join(classes)}"
+              )
               raise SystemExit(
                   'Publication rejected or uncertain. Preserve branch rules; '
                   'inspect authorization/head state before retrying.'
