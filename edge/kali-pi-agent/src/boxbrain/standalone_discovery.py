@@ -37,7 +37,28 @@ ALLOWLIST_FILE = Path(
     )
 )
 WIFI_INTERFACE = os.environ.get("BOXBRAIN_STANDALONE_WIFI_INTERFACE", "wlan0")
-DISCOVERY_PORTS = (22, 5985, 5986, 8787, 8788)
+def _peer_http_ports(value: str) -> tuple[int, int]:
+    """Parse the two deployment-specific peer ports, not local bind settings."""
+    parts = [part.strip() for part in value.split(",")]
+    if len(parts) != 2 or any(
+        not part.isascii() or not part.isdecimal() or len(part) > 5
+        for part in parts
+    ):
+        raise ValueError("BOXBRAIN_PEER_HTTP_PORTS requires exactly two decimal ports.")
+    first, second = map(int, parts)
+    if (
+        first == second
+        or any(
+            port < 1 or port > 65535 or port in {22, 5985, 5986}
+            for port in (first, second)
+        )
+    ):
+        raise ValueError("BOXBRAIN_PEER_HTTP_PORTS requires two distinct non-reserved TCP ports.")
+    return first, second
+
+
+PEER_HTTP_PORTS = _peer_http_ports(os.environ.get("BOXBRAIN_PEER_HTTP_PORTS", "8787,8788"))
+DISCOVERY_PORTS = (22, 5985, 5986, *PEER_HTTP_PORTS)
 MAX_HOSTS = 254
 MAX_WORKERS = 48
 SOCKET_TIMEOUT = 0.3
@@ -298,7 +319,7 @@ def run_once() -> dict[str, Any]:
             services.append("winrm-http")
         if 5986 in host["open_ports"]:
             services.append("winrm-https")
-        for port in (8787, 8788):
+        for port in PEER_HTTP_PORTS:
             if port not in host["open_ports"]:
                 continue
             health = _boxbrain_health(host["address"], port)
