@@ -29,7 +29,7 @@ from boxbrain import link_monitor
 
 LOG = logging.getLogger("boxbrain.standalone-discovery")
 STATE_DIRECTORY = Path(os.environ.get("BOXBRAIN_STATE_DIR", "/var/lib/boxbrain"))
-MODE_FILE = Path(os.environ.get("BOXBRAIN_NETWORK_MODE_FILE", "/run/boxbrain/network-mode"))
+MODE_FILE = Path(os.environ.get("BOXBRAIN_NETWORK_MODE_FILE", "/run/boxbrain-network-mode/network-mode"))
 ALLOWLIST_FILE = Path(
     os.environ.get(
         "BOXBRAIN_STANDALONE_NETWORK_ALLOWLIST",
