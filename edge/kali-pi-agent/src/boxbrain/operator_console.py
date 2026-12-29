@@ -551,11 +551,16 @@ class OperatorConsole:
             if not (parsed.is_private or parsed.is_link_local):
                 raise ValueError("The saved address is outside the private network.")
             probe = getattr(self.diagnostics, "probe", None)
-            if callable(probe):
-                probe(address, DIAGNOSTIC_AUTHORIZATION)
-            else:
-                with socket.create_connection((address, 22), timeout=3):
-                    pass
+            if not callable(probe):
+                raise DiagnosticError("Authenticated BoxLink verification is unavailable.")
+            receipt = probe(address, DIAGNOSTIC_AUTHORIZATION)
+            if (
+                not isinstance(receipt, dict)
+                or receipt.get("connected") is not True
+                or receipt.get("address") != str(parsed)
+                or receipt.get("transport") != "boxlink-ssh"
+            ):
+                raise DiagnosticError("The target did not return a matching BoxLink receipt.")
         except (DiagnosticError, OSError, ValueError) as exc:
             try:
                 update_link_connection(
