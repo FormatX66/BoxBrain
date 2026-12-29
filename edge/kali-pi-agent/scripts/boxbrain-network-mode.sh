@@ -9,7 +9,7 @@ ethernet_interface=${BOXBRAIN_TARGET_ETHERNET_INTERFACE:-eth0}
 ap_interface=${BOXBRAIN_AP_INTERFACE:-bbap0}
 target_address=${BOXBRAIN_TARGET_ETHERNET_ADDRESS:-10.12.194.1}
 ap_service=${BOXBRAIN_AP_SERVICE:-boxbrain-access-point.service}
-state_dir=/run/boxbrain
+state_dir=/run/boxbrain-network-mode
 state_file="$state_dir/network-mode"
 
 require_root() {
