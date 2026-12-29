@@ -380,3 +380,23 @@ prints the retained archive path:
 ```bash
 sudo sh ./scripts/upgrade.sh
 ```
+
+## Standalone peer discovery ports
+
+By default, standalone discovery checks peer BoxBrain HTTP listeners on 8787
+and 8788, in addition to its fixed SSH and WinRM probes. Deployments using a
+different peer pair must set `BOXBRAIN_PEER_HTTP_PORTS` in the existing
+`boxbrain-standalone-discovery.service` environment file before replacing the
+discovery reader. For example:
+
+```ini
+BOXBRAIN_PEER_HTTP_PORTS=27881,27882
+```
+
+This setting selects only the two peer HTTP ports checked during discovery; it
+does not change local server or onboarding listener ports, network scope, or
+host authorization. Local listen ports remain separately configured by
+`BOXBRAIN_PORT` and `BOXBRAIN_ONBOARDING_PORT`. An invalid peer pair prevents
+the discovery run rather than silently reverting to defaults. Preserve any
+existing deployment-specific local listener settings and verify the resulting
+discovery policy port list before replacing a custom reader.
